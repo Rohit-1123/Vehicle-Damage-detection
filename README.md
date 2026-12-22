@@ -112,9 +112,19 @@ Checks: `npm test` and `npm run typecheck`.
 
 The Gemini key stays on the server (`server/analyze.mjs`) and is never part of the browser code, so the app needs a host that runs Node, not static hosting alone.
 
-1. Set `GEMINI_API_KEY` in the host's environment settings, plus `HOST=0.0.0.0` and `PORT` if the host does not set it
-2. `npm install && npm run build`
-3. `npm start`
+On [Render](https://render.com), choose **New > Web Service**, connect this repository, and set:
+
+| Setting | Value |
+|---|---|
+| Language | Node |
+| Branch | `main` |
+| Build Command | `npm ci --include=dev && npm run build` |
+| Start Command | `npm start` |
+| `GEMINI_API_KEY` | your key |
+| `HOST` | `0.0.0.0` |
+| `NODE_VERSION` | `24.18.0` |
+
+The last three are environment variables. Render sets `PORT` itself. Other Node hosts need the same commands and variables.
 
 There are no user accounts yet, so anyone who can open a deployed copy can run inspections on your key. The server allows 20 a minute in total. Set a spending limit in Google AI Studio before sharing it.
 
