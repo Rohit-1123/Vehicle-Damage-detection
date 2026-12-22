@@ -8,6 +8,16 @@ Users can upload vehicle images and instantly receive a **visual damage report**
 
 This project demonstrates a real-world application of **AI vision analysis, frontend engineering, and structured AI outputs**, suitable for use cases like insurance pre-assessment, fleet inspection, and used-car evaluation.
 
+**[Try the live app](https://vehicle-damage-detection-4y6f.onrender.com/)**
+
+### Before you use it
+
+- **The first load can take about a minute.** The site goes to sleep when nobody is using it.
+- **Your photo is sent to Google Gemini for analysis**, and Google may use it to improve its products. Avoid private details such as faces and readable number plates.
+- **Results are AI estimates**, not a professional inspection. The AI can miss damage or mark something that isn't there.
+- **Saved reports stay in your browser.** They don't appear on your other devices, and anyone using the same browser can open them.
+- **It may ask you to wait.** The number of inspections per minute is limited across all visitors.
+
 ---
 
 ## Project Vision
