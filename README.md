@@ -8,7 +8,7 @@ Users can upload vehicle images and instantly receive a **visual damage report**
 
 This project demonstrates a real-world application of **AI vision analysis, frontend engineering, and structured AI outputs**, suitable for use cases like insurance pre-assessment, fleet inspection, and used-car evaluation.
 
-**[Try the live app](https://vehicle-damage-detection-4y6f.onrender.com/)**
+**[Try the live app](https://vehicle-damage-detection-1-1dod.onrender.com)**
 
 ### Before you use it
 
