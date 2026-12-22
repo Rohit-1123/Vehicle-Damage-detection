@@ -8,7 +8,6 @@ import { HowItWorksModal } from './components/HowItWorksModal';
 import { analyzeVehicleImage, toJpeg } from './services/analysis';
 import { loadHistory, loadUser, saveHistory, saveUser } from './services/storage';
 import { DamageReport, User, ViewType } from './types';
-import { ShieldCheck } from 'lucide-react';
 
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<ViewType>('home');
@@ -101,7 +100,7 @@ const App: React.FC = () => {
       case 'login':
         return <AuthForms onLogin={handleLogin} onCancel={() => setCurrentView('home')} />;
       case 'history':
-        return <History reports={history} onSelectReport={handleHistorySelect} />;
+        return <History reports={history} onSelectReport={handleHistorySelect} onNewInspection={handleReset} />;
       case 'dashboard':
         return (
           <Dashboard 
@@ -116,71 +115,44 @@ const App: React.FC = () => {
       case 'home':
       default:
         return (
-          <div className="max-w-3xl mx-auto space-y-8 animate-in fade-in duration-500">
-            <div className="text-center space-y-4">
-              <h1 className="text-4xl md:text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-indigo-600">
-                AI-Powered Vehicle Inspection
-              </h1>
-              <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-                Upload a photo of your vehicle to instantly detect scratches, dents, cracks, and other damages using advanced computer vision.
-              </p>
+          <div className="home">
+            <div>
+              <h1>AI-powered vehicle inspection</h1>
+              <p>Upload a photo of your vehicle to detect scratches, dents, cracks and other damage.</p>
             </div>
-
-            <div className="bg-white rounded-2xl shadow-xl p-8 border border-slate-100">
-              <ImageUploader onPhoto={handlePhoto} />
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6 text-center">
-              <div className="p-6 bg-white rounded-xl shadow-sm border border-slate-100">
-                <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <ShieldCheck size={24} />
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Instant Detection</h3>
-                <p className="text-slate-500 text-sm">Detects multiple types of damage in seconds with high precision.</p>
-              </div>
-              <div className="p-6 bg-white rounded-xl shadow-sm border border-slate-100">
-                <div className="w-12 h-12 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                  </svg>
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Detailed Reports</h3>
-                <p className="text-slate-500 text-sm">Get comprehensive classification including severity and location.</p>
-              </div>
-              <div className="p-6 bg-white rounded-xl shadow-sm border border-slate-100">
-                <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                </div>
-                <h3 className="font-semibold text-lg mb-2">Confidence Scoring</h3>
-                <p className="text-slate-500 text-sm">AI provides confidence scores for every detected issue.</p>
-              </div>
-            </div>
+            <ImageUploader onPhoto={handlePhoto} />
+            <ul className="ruled">
+              <li>
+                <h2>Instant detection</h2>
+                <p>Detects multiple types of damage in seconds.</p>
+              </li>
+              <li>
+                <h2>Detailed reports</h2>
+                <p>Get comprehensive classification including severity and location.</p>
+              </li>
+              <li>
+                <h2>Confidence scoring</h2>
+                <p>AI provides confidence scores for every detected issue.</p>
+              </li>
+            </ul>
           </div>
         );
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col text-slate-900">
-      <Navbar 
-        user={user} 
-        onNavigate={handleNavigate} 
+    <div className="app">
+      <Navbar
+        user={user}
+        view={currentView}
+        onNavigate={handleNavigate}
         onSignOut={handleSignOut}
         onOpenHowItWorks={() => setShowHowItWorks(true)}
       />
-      
-      <main className="flex-grow container mx-auto px-4 py-8 max-w-7xl">
-        {renderContent()}
-      </main>
-
-      <footer className="bg-slate-900 text-slate-400 py-6">
-        <div className="container mx-auto px-4 text-center">
-          <p>© {new Date().getFullYear()} AutoSpector AI. </p>
-        </div>
+      <main className="main container">{renderContent()}</main>
+      <footer className="foot">
+        <div className="container">© {new Date().getFullYear()} AutoSpector AI</div>
       </footer>
-
       <HowItWorksModal isOpen={showHowItWorks} onClose={() => setShowHowItWorks(false)} />
     </div>
   );

@@ -3,54 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AutoSpector AI - Vehicle Damage Detection</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-      body {
-        font-family: 'Inter', sans-serif;
-        background-color: #f8fafc;
-      }
-      
-      /* PRINT STYLES FOR PDF EXPORT */
-      @media print {
-        @page {
-          margin: 1cm;
-          size: auto;
-        }
-        
-        body {
-          background-color: white;
-          -webkit-print-color-adjust: exact; /* Preserve colors */
-          print-color-adjust: exact;
-        }
-
-        /* Hide navbars, buttons, and decorative elements */
-        nav, button, .no-print {
-          display: none !important;
-        }
-
-        /* Force containers to expand fully (no scrollbars) */
-        .print-expand {
-          height: auto !important;
-          max-height: none !important;
-          overflow: visible !important;
-        }
-
-        /* Adjust grid layouts for paper vertical flow */
-        .print-stack {
-          display: block !important;
-        }
-        
-        /* Ensure text is dark enough for print */
-        p, h1, h2, h3, h4, span {
-          color: #000 !important;
-        }
-      }
-    </style>
-</head>
+    <title>AutoSpector AI: vehicle damage detection</title>
+    <meta name="description" content="Upload a photo of a vehicle and get a report with every visible scratch, dent and crack marked on it." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500&display=swap" rel="stylesheet" />
+  </head>
   <body>
     <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
-</body>
+    <script type="module" src="/index.tsx"></script>
+  </body>
 </html>

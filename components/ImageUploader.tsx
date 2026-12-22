@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Upload, Camera, X } from 'lucide-react';
+import { Camera } from 'lucide-react';
 
 interface Props {
   onPhoto: (photo: Blob) => void;
@@ -78,81 +78,43 @@ export const ImageUploader: React.FC<Props> = ({ onPhoto }) => {
   };
 
   return (
-    <div className="w-full">
+    <section className="sheet" aria-labelledby="new-title">
+      <div className="sheet__head">
+        <h2 id="new-title">New inspection</h2>
+        <span className="num">{new Date().toLocaleDateString()}</span>
+      </div>
       {stream ? (
-        <div className="relative bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center">
-          <video 
-            ref={videoRef} 
-            autoPlay 
-            muted
-            playsInline 
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute bottom-6 flex gap-4">
-             <button 
-              onClick={closeCamera}
-              aria-label="Close camera"
-              className="p-3 bg-red-600 rounded-full text-white shadow-lg hover:bg-red-700"
-            >
-              <X size={24} />
+        <div className="camera">
+          <video ref={videoRef} autoPlay muted playsInline aria-label="Camera preview" />
+          <div className="actions">
+            <button type="button" className="btn btn--primary" onClick={capturePhoto}>
+              <Camera size={18} aria-hidden />
+              Take photo
             </button>
-            <button 
-              onClick={capturePhoto}
-              aria-label="Take photo"
-              className="p-3 bg-white rounded-full text-blue-600 shadow-lg hover:bg-gray-100"
-            >
-              <div className="w-12 h-12 border-4 border-blue-600 rounded-full flex items-center justify-center">
-                 <div className="w-8 h-8 bg-blue-600 rounded-full"></div>
-              </div>
-            </button>
+            <button type="button" className="btn" onClick={closeCamera}>Close camera</button>
           </div>
         </div>
       ) : (
-        <div 
-          className={`relative border-2 border-dashed rounded-xl p-8 transition-colors text-center ${
-            dragActive ? "border-blue-500 bg-blue-50" : "border-slate-300 hover:border-blue-400 hover:bg-slate-50"
-          }`}
+        <div
+          className={`drop notebook ${dragActive ? 'is-over' : ''}`}
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
           onDragOver={handleDrag}
           onDrop={handleDrop}
         >
-          <input 
-            ref={fileInputRef}
-            type="file" 
-            className="hidden" 
-            accept="image/*"
-            onChange={handleChange}
-          />
-          
-          <div className="flex flex-col items-center justify-center space-y-4 py-8">
-            <div className="p-4 bg-blue-100 text-blue-600 rounded-full">
-              <Upload size={32} />
-            </div>
-            <div>
-              <p className="text-lg font-medium text-slate-700">Drag & drop your vehicle image here</p>
-              <p className="text-slate-500 text-sm mt-1">Supports JPG, PNG, WEBP</p>
-            </div>
-            
-            <div className="flex gap-3 mt-4">
-              <button 
-                onClick={() => fileInputRef.current?.click()}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition shadow-sm"
-              >
-                Browse Files
-              </button>
-              <button 
-                onClick={startCamera}
-                className="px-6 py-2 bg-white text-slate-700 border border-slate-300 rounded-lg font-medium hover:bg-slate-50 transition flex items-center gap-2"
-              >
-                <Camera size={18} />
-                Use Camera
-              </button>
-            </div>
+          <input ref={fileInputRef} type="file" hidden accept="image/*" onChange={handleChange} aria-label="Vehicle photo" />
+          <p className="drop__title">Drag and drop your vehicle image here</p>
+          <p className="muted">Supports JPG, PNG, WEBP</p>
+          <div className="actions">
+            <button type="button" className="btn btn--primary" onClick={() => fileInputRef.current?.click()}>Browse files</button>
+            <button type="button" className="btn" onClick={startCamera}>
+              <Camera size={18} aria-hidden />
+              Use camera
+            </button>
           </div>
         </div>
       )}
-      {error && <p role="alert" className="mt-4 text-red-700 text-sm bg-red-50 p-3 rounded-lg">{error}</p>}
-    </div>
+      {error && <p role="alert" className="alert">{error}</p>}
+    </section>
   );
 };

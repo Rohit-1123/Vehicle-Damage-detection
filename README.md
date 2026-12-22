@@ -83,7 +83,7 @@ AutoSpector AI aims to standardize this process by providing:
 - React
 - TypeScript
 - HTML5 / CSS3
-- Tailwind CSS
+- Plain CSS with design tokens (`tokens.css`)
 - lucide-react (icons)
 
 ### AI Integration
