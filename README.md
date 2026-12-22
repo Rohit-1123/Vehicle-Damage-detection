@@ -98,38 +98,6 @@ AutoSpector AI aims to standardize this process by providing:
 
 ---
 
-## Run Locally
-
-Needs Node.js 20.12 or newer.
-
-1. `npm install`
-2. Create `.env.local` with `GEMINI_API_KEY=your-key`. Git ignores this file.
-3. `npm run dev`, then open http://localhost:3000
-
-Checks: `npm test` and `npm run typecheck`.
-
-## Deploy
-
-The Gemini key stays on the server (`server/analyze.mjs`) and is never part of the browser code, so the app needs a host that runs Node, not static hosting alone.
-
-On [Render](https://render.com), choose **New > Web Service**, connect this repository, and set:
-
-| Setting | Value |
-|---|---|
-| Language | Node |
-| Branch | `main` |
-| Build Command | `npm ci --include=dev && npm run build` |
-| Start Command | `npm start` |
-| `GEMINI_API_KEY` | your key |
-| `HOST` | `0.0.0.0` |
-| `NODE_VERSION` | `24.18.0` |
-
-The last three are environment variables. Render sets `PORT` itself. Other Node hosts need the same commands and variables.
-
-There are no user accounts yet, so anyone who can open a deployed copy can run inspections on your key. The server allows 20 a minute in total. Set a spending limit in Google AI Studio before sharing it.
-
----
-
 ##  How It Works
 
 1. User uploads or captures a vehicle image
