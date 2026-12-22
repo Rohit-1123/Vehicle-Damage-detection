@@ -49,7 +49,7 @@ export const History: React.FC<HistoryProps> = ({ reports, onSelectReport }) => 
             <div className="flex-grow text-center md:text-left">
               <div className="flex flex-col md:flex-row md:items-center justify-between mb-2">
                 <span className="text-sm text-slate-500 font-medium bg-slate-100 px-2 py-1 rounded inline-block">
-                  {new Date(parseInt(report.id?.split('-').pop() || Date.now().toString())).toLocaleDateString()}
+                  {report.date ? new Date(report.date).toLocaleDateString() : 'Date not recorded'}
                 </span>
                 <span className={`text-sm font-bold ${
                    report.total_severity_score < 20 ? 'text-green-600' : 
@@ -73,8 +73,8 @@ export const History: React.FC<HistoryProps> = ({ reports, onSelectReport }) => 
               </div>
             </div>
 
-            <button className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition flex-shrink-0">
-              <ArrowRight size={24} />
+            <button aria-label="Open report" className="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition flex-shrink-0">
+              <ArrowRight size={24} aria-hidden />
             </button>
           </div>
         ))}

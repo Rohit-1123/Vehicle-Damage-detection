@@ -1,159 +1,105 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { ImageUploader } from './components/ImageUploader';
 import { Dashboard } from './components/Dashboard';
 import { AuthForms } from './components/AuthForms';
 import { History } from './components/History';
 import { HowItWorksModal } from './components/HowItWorksModal';
+import { analyzeVehicleImage, toJpeg } from './services/analysis';
+import { loadHistory, loadUser, saveHistory, saveUser } from './services/storage';
 import { DamageReport, User, ViewType } from './types';
 import { ShieldCheck } from 'lucide-react';
 
-// Utility to create a thumbnail to save storage space
-const createThumbnail = (base64Image: string): Promise<string> => {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      const ctx = canvas.getContext('2d');
-      // Limit width to 300px for history thumbnails
-      const maxWidth = 300;
-      const scale = maxWidth / img.width;
-      const newWidth = maxWidth;
-      const newHeight = img.height * scale;
-      
-      canvas.width = newWidth;
-      canvas.height = newHeight;
-      
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, newWidth, newHeight);
-        // Compress to 0.7 quality jpeg
-        resolve(canvas.toDataURL('image/jpeg', 0.7)); 
-      } else {
-        resolve(base64Image); // Fallback if canvas fails
-      }
-    };
-    img.onerror = () => resolve(base64Image); // Fallback
-    img.src = base64Image;
-  });
-};
-
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<ViewType>('home');
-  const [user, setUser] = useState<User | null>(null);
-  
+  const [user, setUser] = useState<User | null>(loadUser);
+  const [history, setHistory] = useState<DamageReport[]>(() => (user ? loadHistory(user) : []));
   const [report, setReport] = useState<DamageReport | null>(null);
-  const [analyzing, setAnalyzing] = useState<boolean>(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [currentImage, setCurrentImage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<DamageReport[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
+  // The running analysis. Aborting it means a late answer can never replace a newer report.
+  const running = useRef<AbortController | null>(null);
 
-  // Load user and history from local storage on mount
-  useEffect(() => {
-    const savedUser = localStorage.getItem('autospector_user');
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
-    }
-    const savedHistory = localStorage.getItem('autospector_history');
-    if (savedHistory) {
-      try {
-        setHistory(JSON.parse(savedHistory));
-      } catch (e) {
-        console.error("Failed to parse history", e);
-        localStorage.removeItem('autospector_history');
-      }
-    }
-  }, []);
+  useEffect(() => () => running.current?.abort(), []);
+
+  const clearReport = () => {
+    running.current?.abort();
+    setAnalyzing(false);
+    setReport(null);
+    setCurrentImage(null);
+    setError(null);
+    setNotice(null);
+  };
+
+  const handleReset = () => {
+    clearReport();
+    setCurrentView('home');
+  };
 
   const handleLogin = (newUser: User) => {
     setUser(newUser);
-    localStorage.setItem('autospector_user', JSON.stringify(newUser));
-    setCurrentView('home');
+    saveUser(newUser);
+    setHistory(loadHistory(newUser));
+    handleReset();
   };
 
   const handleSignOut = () => {
     setUser(null);
-    localStorage.removeItem('autospector_user');
-    setCurrentView('home');
+    saveUser(null);
+    setHistory([]);
+    handleReset();
   };
 
   const handleNavigate = (view: ViewType) => {
-    if (view === 'history' && !user) {
-      setCurrentView('login');
-      return;
-    }
-    setCurrentView(view);
-    
-    if (view === 'home') {
-      handleReset();
-    }
+    if (view === 'home') return handleReset();
+    setCurrentView(view === 'history' && !user ? 'login' : view);
   };
 
-  const handleAnalysisStart = (image: string) => {
-    setCurrentImage(image);
+  const handlePhoto = async (photo: Blob) => {
+    clearReport();
+    const run = new AbortController();
+    running.current = run;
     setAnalyzing(true);
-    setReport(null);
-    setError(null);
     setCurrentView('dashboard');
-  };
+    try {
+      const image = await toJpeg(photo, 2048, 0.9);
+      if (run.signal.aborted) return;
+      setCurrentImage(image);
+      const result = await analyzeVehicleImage(image, run.signal);
+      const thumbnail = user ? await toJpeg(photo, 640, 0.7) : undefined;
+      if (run.signal.aborted) return;
 
-  const handleAnalysisComplete = async (data: DamageReport) => {
-    setReport(data);
-    setAnalyzing(false);
-    
-    // Save to history if logged in
-    if (user) {
-      try {
-        // Use the image attached to the report, or fallback to state
-        const imageToSave = data.imageUrl || currentImage;
-        
-        let thumbnail = undefined;
-        if (imageToSave) {
-          // Generate a thumbnail for storage to avoid LocalStorage quota limits
-          thumbnail = await createThumbnail(imageToSave);
-        }
-
-        const newReport: DamageReport = { 
-          ...data, 
-          imageUrl: thumbnail, 
-          date: new Date().toISOString() 
-        };
-        
-        const updatedHistory = [newReport, ...history];
-        setHistory(updatedHistory);
-        localStorage.setItem('autospector_history', JSON.stringify(updatedHistory));
-      } catch (e) {
-        console.error("Failed to save history:", e);
-        // Optionally alert user that history couldn't be saved due to storage limits
+      const now = new Date();
+      const finished: DamageReport = { ...result, id: now.getTime().toString(36).toUpperCase(), date: now.toISOString() };
+      setReport({ ...finished, imageUrl: image });
+      if (user) {
+        const wanted = [{ ...finished, imageUrl: thumbnail }, ...history];
+        const kept = saveHistory(user, wanted);
+        setHistory(kept.length ? kept : wanted);
+        if (!kept.length) setNotice('This report could not be saved because browser storage is full or blocked. Export it to keep it.');
+        else if (kept.length < wanted.length) setNotice(`Browser storage is full, so the oldest saved reports were removed (${wanted.length - kept.length}).`);
       }
+    } catch (err) {
+      if (!run.signal.aborted) setError(err instanceof Error ? err.message : 'The analysis did not finish.');
+    } finally {
+      if (!run.signal.aborted) setAnalyzing(false);
     }
   };
 
-  const handleAnalysisError = (err: string) => {
-    setError(err);
-    setAnalyzing(false);
-  };
-
-  const handleReset = () => {
-    setReport(null);
-    setCurrentImage(null);
-    setError(null);
-    setCurrentView('home');
-  };
-
-  const handleHistorySelect = (selectedReport: DamageReport) => {
-    setReport(selectedReport);
-    // When loading from history, use the stored thumbnail as the current image
-    setCurrentImage(selectedReport.imageUrl || null);
+  const handleHistorySelect = (selected: DamageReport) => {
+    clearReport();
+    setReport(selected);
+    setCurrentImage(selected.imageUrl ?? null);
     setCurrentView('dashboard');
   };
 
   const renderContent = () => {
     switch (currentView) {
       case 'login':
-        return <AuthForms onLogin={handleLogin} onCancel={() => setCurrentView('home')} initialView="login" />;
-      case 'register':
-        return <AuthForms onLogin={handleLogin} onCancel={() => setCurrentView('home')} initialView="register" />;
+        return <AuthForms onLogin={handleLogin} onCancel={() => setCurrentView('home')} />;
       case 'history':
         return <History reports={history} onSelectReport={handleHistorySelect} />;
       case 'dashboard':
@@ -164,6 +110,7 @@ const App: React.FC = () => {
             isAnalyzing={analyzing}
             onReset={handleReset}
             error={error}
+            notice={notice}
           />
         );
       case 'home':
@@ -180,11 +127,7 @@ const App: React.FC = () => {
             </div>
 
             <div className="bg-white rounded-2xl shadow-xl p-8 border border-slate-100">
-              <ImageUploader 
-                onImageSelected={handleAnalysisStart}
-                onAnalysisComplete={handleAnalysisComplete}
-                onError={handleAnalysisError}
-              />
+              <ImageUploader onPhoto={handlePhoto} />
             </div>
 
             <div className="grid md:grid-cols-3 gap-6 text-center">

@@ -1,137 +1,104 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Upload, Camera, X } from 'lucide-react';
-import { analyzeVehicleImage } from '../services/geminiService';
-import { DamageReport } from '../types';
 
 interface Props {
-  onImageSelected: (base64: string) => void;
-  onAnalysisComplete: (report: DamageReport) => void;
-  onError: (error: string) => void;
+  onPhoto: (photo: Blob) => void;
 }
 
-export const ImageUploader: React.FC<Props> = ({ onImageSelected, onAnalysisComplete, onError }) => {
+export const ImageUploader: React.FC<Props> = ({ onPhoto }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [dragActive, setDragActive] = useState(false);
-  const [isCameraOpen, setIsCameraOpen] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const mounted = useRef(false);
 
-  const processFile = (file: File) => {
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  // Closing the camera, taking a photo or leaving the page all end here, so the camera always turns off.
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.srcObject = stream;
+    return () => stream?.getTracks().forEach((track) => track.stop());
+  }, [stream]);
+
+  const processFile = (file?: File) => {
+    if (!file) return;
     if (!file.type.startsWith('image/')) {
-      onError('Please upload a valid image file (JPG, PNG).');
+      setError('That file is not a photo. Use a JPG, PNG or WEBP.');
       return;
     }
-
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const base64 = e.target?.result as string;
-      onImageSelected(base64);
-      try {
-        const result = await analyzeVehicleImage(base64);
-        // Attach the image to the report directly to ensure it's available for history
-        onAnalysisComplete({ ...result, imageUrl: base64 });
-      } catch (err: any) {
-        onError(err.message || 'Failed to analyze image.');
-      }
-    };
-    reader.onerror = () => onError('Failed to read file.');
-    reader.readAsDataURL(file);
+    onPhoto(file);
   };
 
   const handleDrag = (e: React.DragEvent) => {
     e.preventDefault();
-    e.stopPropagation();
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
+    setDragActive(e.type !== 'dragleave');
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    e.stopPropagation();
     setDragActive(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFile(e.dataTransfer.files[0]);
-    }
+    processFile(e.dataTransfer.files[0]);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      processFile(e.target.files[0]);
-    }
+    processFile(e.target.files?.[0]);
+    e.target.value = ''; // so the same file can be chosen again
   };
 
   const startCamera = async () => {
-    setIsCameraOpen(true);
+    setError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
+      const opened = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } });
+      if (mounted.current) setStream(opened);
+      else opened.getTracks().forEach((track) => track.stop());
     } catch (err) {
       console.error(err);
-      onError("Unable to access camera.");
-      setIsCameraOpen(false);
+      setError('The camera could not be opened. Allow camera access, or choose a photo instead.');
     }
   };
+
+  const closeCamera = () => setStream(null);
 
   const capturePhoto = () => {
-    if (videoRef.current) {
-      const canvas = document.createElement('canvas');
-      canvas.width = videoRef.current.videoWidth;
-      canvas.height = videoRef.current.videoHeight;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(videoRef.current, 0, 0);
-        const base64 = canvas.toDataURL('image/jpeg');
-        
-        // Stop stream
-        const stream = videoRef.current.srcObject as MediaStream;
-        stream?.getTracks().forEach(track => track.stop());
-        
-        setIsCameraOpen(false);
-        onImageSelected(base64);
-
-        // Analyze
-        (async () => {
-           try {
-            const result = await analyzeVehicleImage(base64);
-            // Attach image here too
-            onAnalysisComplete({ ...result, imageUrl: base64 });
-           } catch (err: any) {
-             onError(err.message);
-           }
-        })();
-      }
-    }
-  };
-
-  const closeCamera = () => {
-    const stream = videoRef.current?.srcObject as MediaStream;
-    stream?.getTracks().forEach(track => track.stop());
-    setIsCameraOpen(false);
+    const video = videoRef.current;
+    if (!video?.videoWidth) return; // the first frame has not arrived yet
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d')?.drawImage(video, 0, 0);
+    canvas.toBlob((photo) => {
+      if (!photo) return setError('The photo could not be taken. Try again.');
+      setStream(null);
+      onPhoto(photo);
+    }, 'image/jpeg', 0.95);
   };
 
   return (
     <div className="w-full">
-      {isCameraOpen ? (
+      {stream ? (
         <div className="relative bg-black rounded-xl overflow-hidden aspect-video flex items-center justify-center">
           <video 
             ref={videoRef} 
             autoPlay 
+            muted
             playsInline 
             className="w-full h-full object-cover"
           />
           <div className="absolute bottom-6 flex gap-4">
              <button 
               onClick={closeCamera}
+              aria-label="Close camera"
               className="p-3 bg-red-600 rounded-full text-white shadow-lg hover:bg-red-700"
             >
               <X size={24} />
             </button>
             <button 
               onClick={capturePhoto}
+              aria-label="Take photo"
               className="p-3 bg-white rounded-full text-blue-600 shadow-lg hover:bg-gray-100"
             >
               <div className="w-12 h-12 border-4 border-blue-600 rounded-full flex items-center justify-center">
@@ -185,6 +152,7 @@ export const ImageUploader: React.FC<Props> = ({ onImageSelected, onAnalysisComp
           </div>
         </div>
       )}
+      {error && <p role="alert" className="mt-4 text-red-700 text-sm bg-red-50 p-3 rounded-lg">{error}</p>}
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { DamageItem } from '../types';
 
 interface Props {
@@ -7,9 +7,6 @@ interface Props {
 }
 
 export const DamageVisualizer: React.FC<Props> = ({ imageUrl, damages }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
-
   // Colors based on severity
   const getSeverityColor = (severity: string) => {
     switch (severity) {
@@ -19,22 +16,11 @@ export const DamageVisualizer: React.FC<Props> = ({ imageUrl, damages }) => {
     }
   };
 
-  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    setImageSize({
-      width: e.currentTarget.naturalWidth,
-      height: e.currentTarget.naturalHeight
-    });
-  };
-
+  // The wrapper shrinks to the photo, so the percentage boxes always line up with it.
   return (
-    <div ref={containerRef} className="relative w-full h-full bg-slate-900 rounded-xl overflow-hidden shadow-inner flex items-center justify-center">
-      <img 
-        src={imageUrl} 
-        alt="Analyzed Vehicle" 
-        className="w-full h-auto max-h-[80vh] object-contain block"
-        onLoad={handleImageLoad}
-      />
-      
+    <div className="relative w-fit mx-auto">
+      <img src={imageUrl} alt="Analyzed vehicle" className="block max-w-full max-h-[80vh]" />
+
       {damages.map((damage) => {
         // box_2d is [ymin, xmin, ymax, xmax] 0-1000
         const [ymin, xmin, ymax, xmax] = damage.box_2d;
@@ -50,6 +36,7 @@ export const DamageVisualizer: React.FC<Props> = ({ imageUrl, damages }) => {
         return (
           <div
             key={damage.id}
+            data-box
             className={`absolute ${colors.border} border-2 ${colors.bg} transition-all duration-300 hover:bg-opacity-40 group z-10`}
             style={{
               top: `${top}%`,

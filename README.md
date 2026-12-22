@@ -1,4 +1,4 @@
-﻿# Vehicle-Damage-detection
+# Vehicle-Damage-detection
 
 # AutoSpector AI
 ### AI-Powered Vehicle Damage Inspection & Reporting System
@@ -33,7 +33,7 @@ AutoSpector AI aims to standardize this process by providing:
 ---
 
 ### I-Powered Damage Analysis
-- Uses **Google Gemini Vision (gemini-2.5-flash)**
+- Uses **Google Gemini Vision (gemini-3.5-flash-lite)**
 - Detects visible vehicle damage
 - Classifies damage type and severity
 - Generates structured inspection data
@@ -63,7 +63,7 @@ AutoSpector AI aims to standardize this process by providing:
 ---
 
 ###  Inspection History
-- Mock authentication (Login / Register UI)
+- Device profile (name and email, no password), with history kept separately for each profile
 - Previous inspections saved locally
 - Thumbnail previews for quick reference
 - Lightweight storage using compressed images
@@ -92,17 +92,38 @@ AutoSpector AI aims to standardize this process by providing:
 
 ### Tooling & Architecture
 - Modern ES Modules
-- CDN-based imports (via `importmap`)
-- No heavy build tooling required
+- Vite build, with a small Node server that holds the Gemini key and serves the site
 - LocalStorage for persistence
 
+
+---
+
+## Run Locally
+
+Needs Node.js 20.12 or newer.
+
+1. `npm install`
+2. Create `.env.local` with `GEMINI_API_KEY=your-key`. Git ignores this file.
+3. `npm run dev`, then open http://localhost:3000
+
+Checks: `npm test` and `npm run typecheck`.
+
+## Deploy
+
+The Gemini key stays on the server (`server/analyze.mjs`) and is never part of the browser code, so the app needs a host that runs Node, not static hosting alone.
+
+1. Set `GEMINI_API_KEY` in the host's environment settings, plus `HOST=0.0.0.0` and `PORT` if the host does not set it
+2. `npm install && npm run build`
+3. `npm start`
+
+There are no user accounts yet, so anyone who can open a deployed copy can run inspections on your key. The server allows 20 a minute in total. Set a spending limit in Google AI Studio before sharing it.
 
 ---
 
 ##  How It Works
 
 1. User uploads or captures a vehicle image
-2. Image is sent to Gemini Vision with a custom prompt
+2. The app sends the image to its own server, which calls Gemini Vision with a custom prompt
 3. AI analyzes the image as an *expert insurance appraiser*
 4. Gemini returns **strict JSON output** (no text parsing)
 5. UI renders:
